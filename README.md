@@ -1,63 +1,199 @@
-# Django POC
+# ODK Submission Decryption
+This project provides the basic python tools for decrypting [ODK encrypted forms](https://docs.getodk.org/encrypted-forms/), submitted either from [ODK Collect](https://play.google.com/store/apps/details?id=org.odk.collect.android) and derivatives like [KoboCollect](https://play.google.com/store/apps/details?id=org.koboc.collect.android), or submitted from [Enketo](https://enketo.org/) Web Forms.
 
-A Django + React proof of concept application.
-
-## Local Development
+Historically, [ODK Briefcase](https://github.com/getodk/briefcase) had to be used to decrypt such encrypted submissions [unless you are using [ODK Central project-managed encryption](https://docs.getodk.org/central-encryption/#central-encryption-modes)], but briefcase is not longer supported and it has been sunset for some time. This tool lets you decrypt the primary submission XML data file and any associated attachments, after having downloaded the encrypted submission manifest and all the media files listed therein. Decryption occurs entirely locally, so *un*encrypted data is never transmitted over a network. Obviously, you must possess the original **private key** that was used to encrypt the submissions in the first place, as specified in the XLSForm `settings` sheet's **public_key** field.
 
 ### Prerequisites
-
 - Python 3.12+
-- Node.js 18+
 
-### Backend Setup
+## Encrypting submissions
+A full description of how to enable encrypted forms is available here: https://docs.getodk.org/encrypted-forms/#defining-an-encrypted-form. Briefly,
 
+### 1. Generate the encryption keys (macOS)
 ```bash
-# Create and activate virtual environment
-python3 -m venv .venv
-source .venv/bin/activate
+# Generate key pair (PEM = Privacy-Enhanced Mail, containing both the private and public cryptographic keys)
+openssl genrsa -out MyPrivateKey.pem 2048
 
-# Install dependencies
-pip install -r requirements.txt
+# Extract just the public key
+openssl rsa -in MyPrivateKey.pem -inform PEM -out MyPublicKey.pem -outform PEM -pubout
 
-# Run migrations
-python manage.py migrate
+cat MyPublicKey.pem
 
-# Create admin user (optional)
-python manage.py createsuperuser
+-----BEGIN PUBLIC KEY-----
+MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAmdqxRcStQB+miLpGr9Ax
+jd6H/eTQqKjzJApOEZyObMHphVl37uUz7pqOHMgLW9zUtTkkmhTofBUtoDQb7p5l
+aLrmPbVhIrz2k0WyxWmiXqMkRQxDB1UpSZUsm23rmkfb0DR9U7ImOMgJi/44q1UW
+eP+s3nRm/U1u2IZuxqjnFQS0CfVPbtpr5CVxETbAetRI5tyiX3wNvWxv7tFEVCOn
+wK4ttQZ8H0AhXgc8dq9uyhgWakd4b5fBiTqmk3KTidw31pQSSP7ZCSYTE1eNWffL
+o6BdWt4h8Vwb7WqPJ9iNOCba9bumLbVeVXINLcDe/3xNAVq5CeqLFP7Ivg4YebC6
+bwIDAQAB
+-----END PUBLIC KEY-----
 
-# Start the API server
-python manage.py runserver
+# strip off the headers and line breaks
+cat MyPublicKey.pem | grep -v '^-' | tr -d '\n'
+
+MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAmdqxRcStQB+miLpGr9Axjd6H/eTQqKjzJApOEZyObMHphVl37uUz7pqOHMgLW9zUtTkkmhTofBUtoDQb7p5laLrmPbVhIrz2k0WyxWmiXqMkRQxDB1UpSZUsm23rmkfb0DR9U7ImOMgJi/44q1UWeP+s3nRm/U1u2IZuxqjnFQS0CfVPbtpr5CVxETbAetRI5tyiX3wNvWxv7tFEVCOnwK4ttQZ8H0AhXgc8dq9uyhgWakd4b5fBiTqmk3KTidw31pQSSP7ZCSYTE1eNWffLo6BdWt4h8Vwb7WqPJ9iNOCba9bumLbVeVXINLcDe/3xNAVq5CeqLFP7Ivg4YebC6bwIDAQAB
 ```
 
-The API runs at http://localhost:8000. Admin panel at http://localhost:8000/admin/.
+### 2. Add the public key to your XLSForm
+Next, copy the above raw public key string from above into your XLSForm `settings` sheet under the **public_key** column
+<img width="937" height="533" alt="form" src="https://github.com/user-attachments/assets/1b914a4c-d80f-449b-861e-91661d978e00" />
+<img width="937" height="533" alt="settings" src="https://github.com/user-attachments/assets/a7e385ae-8a6a-402f-a638-ff8d060b356a" />
 
-### Frontend Setup
+### 3. Deploy your form and gather data using Collect or Enketo
+When you fill in an encrypted form using (Kobo)Collect or Enketo, the submission XML containing the raw submission data will be encrypted using the form's **public_key** prior to transmission, along with any associated attachments (eg photos). The server - eg KoboToolbox, ODK Central, Ona, etc - will only store the _encrypted_ files; these files must   be retrieved off the server and decrypted to recover the original data.
 
+## Downloading encrypted submissions (briefcase API)
+How you retrieve encrypted submissions off your server will depend on what API's your server provides. Servers like KoboToolbox and ODK Aggregate support a so-called legacy 'briefcase API' for enumerating and downloading submissions, whereas other servers like ODK Central have their own custom [REST API](https://docs.getodk.org/central-api-submission-management/#submission-management) endpoints to do this.
+
+Below describes the steps to download a single encrypted submission via the [briefcase API](https://docs.getodk.org/briefcase-api/#briefcase-aggregate-api); specifically, the [`view/submissionList`](https://docs.getodk.org/briefcase-api/#get-view-submissionlist) and [`view/downloadSubmission`](https://docs.getodk.org/briefcase-api/#get-view-downloadsubmission) endpoints. I'm using command-line `curl` here but any similar suitable http client or scripting language can be used.
+
+### 1. Get the formID
+First, you need to determine the **formID** of the encrypted form, using the OpenRosa [`formList`](https://docs.getodk.org/openrosa-form-list/#form-list-api) API endpoint:
 ```bash
-cd frontend
+curl -s -u "$USERID:$PASSWORD" $API/formList | xmllint --format -
+<?xml version="1.0" encoding="utf-8"?>
+<xforms xmlns="http://openrosa.org/xforms/xformsList">
+  ...
+  <xform>
+    <formID>aBpTbgLJmJrShXUYiDjZkv</formID>
+    <name>Encrypted_Form_with_Attachments</name>
+    <majorMinorVersion>1 (2026-12-14 23:18:05)</majorMinorVersion>
+    <version>1 (2026-12-14 23:18:05)</version>
+    <hash>md5:c072a3f41a0e20395cba9057eaf909b7</hash>
+    <descriptionText>Encrypted_Form_with_Attachments</descriptionText>
+    <downloadUrl>https://kc.kobotoolbox.org/forms/4458412/form.xml</downloadUrl>
+    <manifestUrl>https://kc.kobotoolbox.org/xformsManifest/4458412</manifestUrl>
+  </xform>
+</xforms>
 
-# Install dependencies
-npm install
+FORMID='aBpTbgLJmJrShXUYiDjZkv' 
+```
+In KoboToolbox you can also determine the **formID** directly from the project URL; eg
+<img width="1658" height="665" alt="Screenshot 2026-12-15 at 3 06 24 PM" src="https://github.com/user-attachments/assets/2ebafaad-ab7e-410b-8cfa-80c86a7aff4a" />
 
-# Start the dev server
-npm run dev
+### 2. Get the submissionID
+Having obtained the correct **formID**, you can then fetch the list of (encrypted) submissions to that form:
+```bash
+curl -s -u "$USERID:$PASSWORD" "$API/view/submissionList?formId=$FORMID" | xmllint --format -
+
+<?xml version="1.0"?>
+<idChunk xmlns="http://opendatakit.org/submissions">
+  <idList>
+    <id>uuid:752ada6b-3a92-4891-b6c7-5720c59cd1e9</id>
+  </idList>
+  <resumptionCursor>935177540</resumptionCursor>
+</idChunk>
+
+SUBMISSIONID='uuid:752ada6b-3a92-4891-b6c7-5720c59cd1e9'
+```
+(`xmllint` is just an optional built-in macOS tool to pretty-print XML)
+
+To download and decrypt *all* the encrypted submissions for a form, you can iterate thru `<idList>`
+
+### 3. Download the encrypted submission's manifest
+Having obtained the submissionID for a desired encrypted submission, it can then be download off the server:
+```bash
+curl -s -u "$USERID:$PASSWORD" -o manifest.xml --globoff "$API/view/downloadSubmission?formId=$FORMID""[@version=null%20and%20@uiVersion=null]/data[@key=$SUBMISSIONID]"
+```
+(`--globoff` is just needed to tell curl to ignore the [] square brackets in the URL)
+
+This will download the *encrypted* submission off your server; however, this file does not contain any actual submission data - encrypted or otherwise - but rather it is a _manifest_ pointing you to all the actual encrypted files comprising that submission:
+```bash
+cat manifest.xml
+
+<?xml version='1.0' encoding='UTF-8' ?>
+<submission xmlns="http://opendatakit.org/submissions" xmlns:orx="http://openrosa.org/xforms">
+    <data>
+        <data id="aBpTbgLJmJrShXUYiDjZkv" version="1 (2026-12-14 23:18:05)" encrypted="yes" instanceID="uuid:752ada6b-3a92-4891-b6c7-5720c59cd1e9" submissionDate="2026-12-14T23:28:41.530581+00:00"><base64EncryptedKey>hssdg97xLLxkxm7aQt/1Z24PYePZ23PkKPzx9x/94aLhejSUXKyTdgWuvyP4fA1UPoFsODOhTBM5hxcISqMMooTwEffmAmVbNBcvRMGVEsQii7Gf7B/plLgzN+V0nLfYZHML49/6/ow1xM8WICg/Ng351TqAChPrCXQyw0snxnXjpf67O/dSL1WJObBt6pjYWYpW53iFqECywCVYq2Sowmi2uxq+2f2Yt3g2oZ9w4ZH8IbuM7K9yhyBM+8uZ+3kmaqmqkaoGUbUlmwqA9FCxk44FIEiCeyfosP/zDqB0pQ/VpXHStuQTMPMPxgoHj3gDE1wjH0tfaeViwgzLsBxlIw==</base64EncryptedKey><orx:meta xmlns:orx="http://openrosa.org/xforms"><orx:instanceID>uuid:752ada6b-3a92-4891-b6c7-5720c59cd1e9</orx:instanceID></orx:meta><media><file>1797290561646.jpg.enc</file></media><media><file>1797290865749.pdf.enc</file></media><encryptedXmlFile>submission.xml.enc</encryptedXmlFile><base64EncryptedElementSignature>h4DstLoHFGVxAMifMDNFj75xG69gqw0BoBSfpIw2pAU5ri2HWI0dBFxpKoaXnrv9t8eP1Ql381eW8WxTR1jjPJN3rGcNLN0Ct4Fr+mvdgz8XyQANpLwyFZSiDYa4tVEBFC9iqoiAguf4FOGa0ZaMTVKUukY0aabcLpUDg27jiGYX5Wjq0SFWeYbUAgM2UJb2eU5L1voYO+04XmGBp39rLJwziJU3pU6PUzAiFbM9QHQHci4ME5quq4kc0McSMRSXxLDd/h+WzUOqZI9QGqCFu4QYFQa2QMIdo42sF+b/2yYvpLAQKrxII3UsUs/5D/xWpYkCj3qAFoM+aaa6vIycjw==</base64EncryptedElementSignature></data>
+    </data>
+    <mediaFile>
+        <filename>1797290561646.jpg.enc</filename>
+        <hash>md5:0e3f2f9fbad433accc20b84ce8006f02</hash>
+        <downloadUrl>https://kc.kobotoolbox.org/attachment/briefcase/attRmx5DdY4GAoTtXRuYRUck</downloadUrl>
+    </mediaFile><mediaFile>
+        <filename>1797290865749.pdf.enc</filename>
+        <hash>md5:cf3c6955fa3ce56c9e70f5c3732485e2</hash>
+        <downloadUrl>https://kc.kobotoolbox.org/attachment/briefcase/attK4gLyTQLBbj43FXo5Ymqq</downloadUrl>
+    </mediaFile><mediaFile>
+        <filename>submission.xml.enc</filename>
+        <hash>md5:bae2b92461f631826761272adab73a38</hash>
+        <downloadUrl>https://kc.kobotoolbox.org/attachment/briefcase/att7f9nd3aQZsNzNuQCAfLpG</downloadUrl>
+    </mediaFile>
+</submission>
 ```
 
-The frontend runs at http://localhost:5173. API calls are proxied to Django automatically.
+As shown above, this (single) encrypted submission consists of 3 files:
+1. **1797290561646.jpg.enc** - an encrypted image (JPEG)
+2. **1797290865749.pdf.enc** - an encrypted document (PDF)
+3. **submission.xml.enc** - the encrypted submission XML file containing the original data fields
 
-### Running Both
-
-Open two terminals:
-
-```bash
-# Terminal 1: Backend
-source .venv/bin/activate
-python manage.py runserver
-
-# Terminal 2: Frontend
-cd frontend
-npm run dev
+As per the [ODK encryption specification](https://getodk.github.io/xforms-spec/encryption.html#content-encryption), the file with encrypted submission XML will always be listed last, although it may not necessarily be called **submission.xml.enc**. It can also be identified from the `<encryptedXmlFile>` element in the `<data>`
+```
+...<encryptedXmlFile>submission.xml.enc</encryptedXmlFile>...
 ```
 
-Visit http://localhost:5173 to use the app.
+### 4. Download the submission's encrypted files
+The manifest contains the list of all the encrypted files and a **downloadUrl** to fetch them. You can use any suitable tool to download these file, but they **MUST** all be saved using the same **filename** as specified in the manifest, otherwise decryption will fail!
 
+To fetch them using curl:
+```bash
+FILENAME='submission.xml.enc'
+FILEURL='https://kc.kobotoolbox.org/attachment/briefcase/att7f9nd3aQZsNzNuQCAfLpG'
+
+curl -s -u "$USERID:$PASSWORD" -o $FILENAME -L $FILEURL
+```
+(`-L` is used to tell curl to follow redirects)
+
+Do the same to download all the other mediaFiles listed in the **manifest.xml**.
+```bash
+ls *.enc
+
+1797290561646.jpg.enc	1797290865749.pdf.enc	submission.xml.enc
+```
+
+## Decrypt the submission
+After you have retrieved *all* the files associated with the submission, and saved them locally under their correct filename, you can now run `odk_decrypt.py` to process all the submission's files listed in the **manifest.xml** and decrypt them in the correct order.
+```bash
+python3 ../odk_decrypt.py -k ./MyPrivateKey.pem -s ./manifest.xml -o ./
+
+[*] Parsing ODK XML structure manifest...
+    [Info] base64EncryptedKey: hssdg97xLLxkxm7aQt/1Z24PYePZ23PkKPzx9x/94aLhejSUXKyTdgWuvyP4fA1UPoFsODOhTBM5hxcISqMMooTwEffmAmVbNBcvRMGVEsQii7Gf7B/plLgzN+V0nLfYZHML49/6/ow1xM8WICg/Ng351TqAChPrCXQyw0snxnXjpf67O/dSL1WJObBt6pjYWYpW53iFqECywCVYq2Sowmi2uxq+2f2Yt3g2oZ9w4ZH8IbuM7K9yhyBM+8uZ+3kmaqmqkaoGUbUlmwqA9FCxk44FIEiCeyfosP/zDqB0pQ/VpXHStuQTMPMPxgoHj3gDE1wjH0tfaeViwgzLsBxlIw==
+    [Info] instanceID: uuid:752ada6b-3a92-4891-b6c7-5720c59cd1e9
+    [Info] encrypted media asset: '1797290561646.jpg.enc'
+    [Info] encrypted media asset: '1797290865749.pdf.enc'
+    [Info] encrypted submission XML: 'submission.xml.enc'
+[*] Decrypting asymmetric session token...
+    [Info] Successfully decrypted ODK session envelope.
+    [Info] Key size: 32 bytes (256 bits)
+[*] Running sequential AES decryption block chain...
+    [+] Decrypted asset [1/3]: 1797290561646.jpg
+    [+] Decrypted asset [2/3]: 1797290865749.pdf
+    [+] Decrypted asset [3/3]: submission_decrypted.xml
+[+] All assets successfully decrypted! Decrypted submission XML and media saved to: ./
+```
+(`-k` is the original private key file, `-s` point to the source manifest, `-o` is where to store the decrypted version of each file)
+
+After a successful decryption, you should have a submission XML file containing the original submission data fields (called **xxx_decrypted.xml**), along with a decrypted version of every attachment that was part of the original submission; eg
+```bash
+cat submission_decrypted.xml | xmllint --format -
+
+<?xml version="1.0" encoding="UTF-8"?>
+<aBpTbgLJmJrShXUYiDjZkv xmlns:ev="http://www.w3.org/2001/xml-events" xmlns:orx="http://openrosa.org/xforms" xmlns:odk="http://www.opendatakit.org/xforms" xmlns:h="http://www.w3.org/1999/xhtml" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:jr="http://openrosa.org/javarosa" id="aBpTbgLJmJrShXUYiDjZkv" version="1 (2026-12-14 23:18:05)">
+  <formhub>
+    <uuid>852ca981c8be490faaff4896627310fb</uuid>
+  </formhub>
+  <name>Test from KoboCollect</name>
+  <isParent>0</isParent>
+  <photo>1797290561646.jpg</photo>
+  <doc>1797290865749.pdf</doc>
+  <__version__>vwwaPoQLG23F8ULT6Aesyr</__version__>
+  <meta>
+    <instanceID>uuid:752ada6b-3a92-4891-b6c7-5720c59cd1e9</instanceID>
+  </meta>
+</aBpTbgLJmJrShXUYiDjZkv>
+```
+
+<img width="306" height="408" alt="1797290561646" src="https://github.com/user-attachments/assets/727586dd-fe3b-41d3-b725-50269b3797dd" />
+
+[1797290865749.pdf](https://github.com/user-attachments/files/36358917/1797290865749.pdf)
