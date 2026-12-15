@@ -1,0 +1,19 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<submission xmlns="http://opendatakit.org/submissions" xmlns:orx="http://openrosa.org/xforms">
+    <data>
+        <data id="aBpTbgLJmJrShXUYiDjZkv" version="1 (2026-12-14 23:18:05)" encrypted="yes" instanceID="uuid:752ada6b-3a92-4891-b6c7-5720c59cd1e9" submissionDate="2026-12-14T23:28:41.530581+00:00"><base64EncryptedKey>hssdg97xLLxkxm7aQt/1Z24PYePZ23PkKPzx9x/94aLhejSUXKyTdgWuvyP4fA1UPoFsODOhTBM5hxcISqMMooTwEffmAmVbNBcvRMGVEsQii7Gf7B/plLgzN+V0nLfYZHML49/6/ow1xM8WICg/Ng351TqAChPrCXQyw0snxnXjpf67O/dSL1WJObBt6pjYWYpW53iFqECywCVYq2Sowmi2uxq+2f2Yt3g2oZ9w4ZH8IbuM7K9yhyBM+8uZ+3kmaqmqkaoGUbUlmwqA9FCxk44FIEiCeyfosP/zDqB0pQ/VpXHStuQTMPMPxgoHj3gDE1wjH0tfaeViwgzLsBxlIw==</base64EncryptedKey><orx:meta xmlns:orx="http://openrosa.org/xforms"><orx:instanceID>uuid:752ada6b-3a92-4891-b6c7-5720c59cd1e9</orx:instanceID></orx:meta><media><file>1797290561646.jpg.enc</file></media><media><file>1797290865749.pdf.enc</file></media><encryptedXmlFile>submission.xml.enc</encryptedXmlFile><base64EncryptedElementSignature>h4DstLoHFGVxAMifMDNFj75xG69gqw0BoBSfpIw2pAU5ri2HWI0dBFxpKoaXnrv9t8eP1Ql381eW8WxTR1jjPJN3rGcNLN0Ct4Fr+mvdgz8XyQANpLwyFZSiDYa4tVEBFC9iqoiAguf4FOGa0ZaMTVKUukY0aabcLpUDg27jiGYX5Wjq0SFWeYbUAgM2UJb2eU5L1voYO+04XmGBp39rLJwziJU3pU6PUzAiFbM9QHQHci4ME5quq4kc0McSMRSXxLDd/h+WzUOqZI9QGqCFu4QYFQa2QMIdo42sF+b/2yYvpLAQKrxII3UsUs/5D/xWpYkCj3qAFoM+aaa6vIycjw==</base64EncryptedElementSignature></data>
+    </data>
+    <mediaFile>
+        <filename>1797290561646.jpg.enc</filename>
+        <hash>md5:0e3f2f9fbad433accc20b84ce8006f02</hash>
+        <downloadUrl>https://kc.kobotoolbox.org/attachment/briefcase/attRmx5DdY4GAoTtXRuYRUck</downloadUrl>
+    </mediaFile><mediaFile>
+        <filename>1797290865749.pdf.enc</filename>
+        <hash>md5:cf3c6955fa3ce56c9e70f5c3732485e2</hash>
+        <downloadUrl>https://kc.kobotoolbox.org/attachment/briefcase/attK4gLyTQLBbj43FXo5Ymqq</downloadUrl>
+    </mediaFile><mediaFile>
+        <filename>submission.xml.enc</filename>
+        <hash>md5:bae2b92461f631826761272adab73a38</hash>
+        <downloadUrl>https://kc.kobotoolbox.org/attachment/briefcase/att7f9nd3aQZsNzNuQCAfLpG</downloadUrl>
+    </mediaFile>
+</submission>
