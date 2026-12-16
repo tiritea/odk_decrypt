@@ -247,3 +247,6 @@ cat submission_decrypted.xml | xmllint --format -
 | KoboCollect | v2025.3.3 | :white_check_mark: |
 | ODK Collect | v2026.4.1 | :white_check_mark: |
 | Enketo | 7.6.6 | :white_check_mark: |
+
+## :warning: AI Disclaimer
+I'm not a cryptography expert and my initial attempt as deciphering briefcase's decryption routine only worked on a simple submission, but failed in the presence of additional attachments. With the assistance of prompting Google's Gemini AI I got the critical required padding and initialization vectors behaving, hence the core decryption routines in `odk_decrypt.py` should be considered AI-generated. The tool been tested against multiple different sources of encrypted submissions, for both simple submissions and those with additional attachments, and everything appears to work. But I cannot personally attest to *100%* completeness wrt reversing Collect and Enketo's encryption pipeline in all cases; YMMV.
