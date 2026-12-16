@@ -5,6 +5,7 @@ Historically, [ODK Briefcase](https://github.com/getodk/briefcase) had to be use
 
 ### Prerequisites
 - Python 3.12+
+- pip install cryptography
 
 ## Encrypting submissions
 A full description of how to enable encrypted forms is available here: https://docs.getodk.org/encrypted-forms/#defining-an-encrypted-form. Briefly,
