@@ -11,7 +11,7 @@ from cryptography.hazmat.decrepit.ciphers import modes
 from cryptography.hazmat.primitives.serialization import load_pem_private_key
 
 def parse_submission_xml(xml_path):
-    """Parses the XML submission layout universally."""
+    """Parses the XML submission for required decryption fields."""
     try:
         tree = ET.parse(xml_path)
         root = tree.getroot()
@@ -119,12 +119,6 @@ def main():
     except Exception as e:
         print(f"[-] XML Parse Error: {e}")
         return
-
-    #core_enc_filename = "submission.enc"
-    #base_xml_name = os.path.basename(args.submission)
-    #potential_enc_name = base_xml_name.replace('.xml', '.enc')
-    #if os.path.exists(os.path.join(submission_dir, potential_enc_name)):
-    #    core_enc_filename = potential_enc_name
 
     all_target_files = media_files + [core_enc_filename]
 
