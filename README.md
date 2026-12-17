@@ -214,7 +214,7 @@ python3 ../odk_decrypt.py -k ./MyPrivateKey.pem -s ./manifest.xml -o ./
     [+] Decrypted asset [3/3]: submission_decrypted.xml
 [+] All assets successfully decrypted! Decrypted submission XML and media saved to: ./
 ```
-(`-k` original private key , `-s` source manifest XML, `-o` where to save decrypted versions of each file)
+(`-k` original private key , `-s` submission manifest XML, `-o` destination save decrypted versions of each file)
 
 After a successful decryption, you should have an *un*encrypted submission XML file containing all the original submission data in plaintext (called **XXX_decrypted.xml**), along with a decrypted versions of every attachment that was part of the original submission; eg
 ```bash
