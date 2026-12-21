@@ -253,3 +253,60 @@ cat submission_decrypted.xml | xmllint --format -
 
 ## :warning: AI Disclaimer
 I'm not a cryptographer and my initial attempt as deciphering briefcase's decryption routine only worked on a simple submission, but failed in the presence of additional attachments. With the assistance of some prompting to Google's Gemini AI, I got the critical required padding and initialization vectors behaving; hence, the core decryption routines in `odk_decrypt.py` should be considered AI-generated. The tool been successfully tested against multiple sources of encrypted submissions, with both simple submissions and those with multiple attachments, and everything appears to decrypt correctly. However, I cannot personally attest to *100%* completeness wrt reversing Collect and Enketo's encryption pipeline in all cases. YMMV.
+
+## Addendum: Decrypt all form submissions
+The optional `odk_decrypt_all.py` script will download and decrypt *all* the (encrypted) submissions for a project - using [`view/submissionList`](https://docs.getodk.org/briefcase-api/#get-view-submissionlist) - and iterate thru all the returned instanceIDs, paging using `--num-entries` as necessary. For each submission it will fetch the encrypted submission's **manifest.xml** file - using [`view/downloadSubmission`](https://docs.getodk.org/briefcase-api/#get-view-downloadsubmission) - and then download all the required mediaFiles for that submission. It then runs `odk_decrypt.py` in the resulting submission subdirectory to decrypt each submission in place. By default downloaded submissions are put under a ./submissions parent directory; the name & location of this output directory can be changed using the `-o` argument.
+
+```bash
+./odk_decrypyt_all.py -s 'https://kc.kobotoolbox.org' -u myusername -p mypassword -f aBpTbgLJmJrShXUYiDjZkv -k ../Example/MyPrivateKey.pem
+
+Fetching submission list for formID 'aBpTbgLJmJrShXUYiDjZkv'...
+Found 5 submissions
+
+[1/5] Processing submission uuid:752ada6b-3a92-4891-b6c7-5720c59cd1e9
+  Downloading manifest.xml...
+  Downloading 1797290561646.jpg.enc...
+  Downloading 1797290865749.pdf.enc...
+  Downloading submission.xml.enc...
+  Running decrypt: 'python3 /odk_decrypt.py -k /Example/MyPrivateKey.pem -s manifest.xml -o .' from ./submissions/752ada6b-3a92-4891-b6c7-5720c59cd1e9
+[*] Parsing ODK XML structure manifest...
+    [Info] base64EncryptedKey: hssdg97xLLxkxm7aQt/1Z24PYePZ23PkKPzx9x/94aLhejSUXKyTdgWuvyP4fA1UPoFsODOhTBM5hxcISqMMooTwEffmAmVbNBcvRMGVEsQii7Gf7B/plLgzN+V0nLfYZHML49/6/ow1xM8WICg/Ng351TqAChPrCXQyw0snxnXjpf67O/dSL1WJObBt6pjYWYpW53iFqECywCVYq2Sowmi2uxq+2f2Yt3g2oZ9w4ZH8IbuM7K9yhyBM+8uZ+3kmaqmqkaoGUbUlmwqA9FCxk44FIEiCeyfosP/zDqB0pQ/VpXHStuQTMPMPxgoHj3gDE1wjH0tfaeViwgzLsBxlIw==
+    [Info] instanceID: uuid:752ada6b-3a92-4891-b6c7-5720c59cd1e9
+    [Info] encrypted media asset: '1797290561646.jpg.enc'
+    [Info] encrypted media asset: '1797290865749.pdf.enc'
+    [Info] encrypted submission XML: 'submission.xml.enc'
+[*] Decrypting asymmetric session token...
+    [Info] Successfully decrypted ODK session envelope.
+    [Info] Key size: 32 bytes (256 bits)
+[*] Running sequential AES decryption block chain...
+    [+] Decrypted asset [1/3]: 1797290561646.jpg
+    [+] Decrypted asset [2/3]: 1797290865749.pdf
+    [+] Decrypted asset [3/3]: submission_decrypted.xml
+[+] All assets successfully decrypted! Decrypted submission XML and media saved to: .
+
+[2/5] Processing submission uuid:34fbfeef-ddbd-497a-a7ce-ca2e1c199e36
+  Downloading manifest.xml...
+  Downloading SMALL_1MB-12_55_46.jpg.enc...
+  Downloading LoremIpsum-12_55_55.pdf.enc...
+  Downloading submission.xml.enc...
+  Running decrypt: 'python3 /odk_decrypt.py -k /Example/MyPrivateKey.pem -s manifest.xml -o .' from ./submissions/34fbfeef-ddbd-497a-a7ce-ca2e1c199e36
+[*] Parsing ODK XML structure manifest...
+    [Info] base64EncryptedKey: XmJeosXccdZ0RRYkMkvh5F2xIKvhxftc3hSKvTzyHvv7m0PwcGTiR1oQVMVAe4M6dB2wcTvlfEc6+9H2XSkpaWwJaISbNx3TefohTnzRppncKsHXFEcgOt0+eZUDXvyAub38pGPDFg5RC2HIdd6tkS1LUBTkTJF8QjRlTsbH06sjB2iWjnLf8NlMwOVFYa+Y8ceGLg3HSDBt/H0Xez4zw8mGMUbwIjHFq6TNmOyeiLWn5KjISLzWsRPq/XSYh4IYQOaerm7jDnee+06nGrilkmU/wmp8l5PeTvRRu5VwqVVgehFTRsq2QOhs4dqP225IaIJXXWY2vYJ+qWqyE1xoIQ==
+    [Info] instanceID: uuid:34fbfeef-ddbd-497a-a7ce-ca2e1c199e36
+    [Info] encrypted media asset: 'SMALL_1MB-12_55_46.jpg.enc'
+    [Info] encrypted media asset: 'LoremIpsum-12_55_55.pdf.enc'
+    [Info] encrypted submission XML: 'submission.xml.enc'
+[*] Decrypting asymmetric session token...
+    [Info] Successfully decrypted ODK session envelope.
+    [Info] Key size: 32 bytes (256 bits)
+[*] Running sequential AES decryption block chain...
+    [+] Decrypted asset [1/3]: SMALL_1MB-12_55_46.jpg
+    [+] Decrypted asset [2/3]: LoremIpsum-12_55_55.pdf
+    [+] Decrypted asset [3/3]: submission_decrypted.xml
+[+] All assets successfully decrypted! Decrypted submission XML and media saved to: .
+...
+
+ls submissions/752ada6b-3a92-4891-b6c7-5720c59cd1e9
+1797290561646.jpg		1797290561646.jpg.enc		1797290865749.pdf		1797290865749.pdf.enc		manifest.xml			submission_decrypted.xml	submission.xml.enc
+
+```
