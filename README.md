@@ -254,7 +254,7 @@ cat submission_decrypted.xml | xmllint --format -
 ## :warning: AI Disclaimer
 I'm not a cryptographer and my initial attempt as deciphering briefcase's decryption routine only worked on a simple submission, but failed in the presence of additional attachments. With the assistance of some prompting to Google's Gemini AI, I got the critical required padding and initialization vectors behaving; hence, the core decryption routines in `odk_decrypt.py` should be considered AI-generated. The tool been successfully tested against multiple sources of encrypted submissions, with both simple submissions and those with multiple attachments, and everything appears to decrypt correctly. However, I cannot personally attest to *100%* completeness wrt reversing Collect and Enketo's encryption pipeline in all cases. YMMV.
 
-## Addendum: Decrypt all form submissions
+## Addendum: Decrypt all form submissions (briefcase API)
 The optional `odk_decrypt_all.py` script will download and decrypt *all* the (encrypted) submissions for a project - using [`view/submissionList`](https://docs.getodk.org/briefcase-api/#get-view-submissionlist) - and iterate thru all the returned instanceIDs, paging using `--num-entries` as necessary. For each submission it will fetch the encrypted submission's **manifest.xml** file - using [`view/downloadSubmission`](https://docs.getodk.org/briefcase-api/#get-view-downloadsubmission) - and then download all the required mediaFiles for that submission. It then runs `odk_decrypt.py` in the resulting submission subdirectory to decrypt each submission in place. By default downloaded submissions are put under a ./submissions parent directory; the name & location of this output directory can be changed using the `-o` argument.
 
 ```bash
@@ -306,7 +306,31 @@ Found 5 submissions
 [+] All assets successfully decrypted! Decrypted submission XML and media saved to: .
 ...
 
-ls submissions/752ada6b-3a92-4891-b6c7-5720c59cd1e9
-1797290561646.jpg		1797290561646.jpg.enc		1797290865749.pdf		1797290865749.pdf.enc		manifest.xml			submission_decrypted.xml	submission.xml.enc
-
+tree ./submissions     
+./submissions
+├── 34fbfeef-ddbd-497a-a7ce-ca2e1c199e36
+│   ├── LoremIpsum-12_55_55.pdf
+│   ├── LoremIpsum-12_55_55.pdf.enc
+│   ├── manifest.xml
+│   ├── SMALL_1MB-12_55_46.jpg
+│   ├── SMALL_1MB-12_55_46.jpg.enc
+│   ├── submission_decrypted.xml
+│   └── submission.xml.enc
+└── 752ada6b-3a92-4891-b6c7-5720c59cd1e9
+    ├── 1797290561646.jpg
+    ├── 1797290561646.jpg.enc
+    ├── 1797290865749.pdf
+    ├── 1797290865749.pdf.enc
+    ├── manifest.xml
+    ├── submission_decrypted.xml
+    └── submission.xml.enc
 ```
+
+## Addendum-2: Decrypt all form submissions (KoboToolbox KPI)
+The `odk_decrypt_all.py` script can now also use the regular KPI v2 API endpoints - instead of briefcase API - to get the list of submissions and fetch each submission's mediaFiles. To enable this add the `--kpi` command-line parameter:
+
+```bash
+./odk_decrypyt_all.py --kpi -s 'https://kc.kobotoolbox.org' -u myusername -p mypassword -f aBpTbgLJmJrShXUYiDjZkv -k ../Example/MyPrivateKey.pem
+```
+
+Otherwise the external behavior of the script is identical. KPI also enforces page size limits, so you can set this up to the maximum with `--num-entries 1000` (default 100)
