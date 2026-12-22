@@ -22,10 +22,12 @@ def get_args():
     
     # Required
     parser.add_argument("-s", "--server", required=True, help="OpenRosa server URL (e.g. https://kc.kobotoolbox.org).")
-    parser.add_argument("-u", "--username", required=True, help="OpenRosa server username.")
-    parser.add_argument("-p", "--password", required=True, help="OpenRosa server password.")
     parser.add_argument("-f", "--formid", required=True, help="OpenRosa formList formID.")
     parser.add_argument("-k", "--key", required=True, help="Path to RSA private key .pem file.")
+
+    parser.add_argument("-u", "--username", default=None, help="OpenRosa server username or ODK Central email.")
+    parser.add_argument("-p", "--password", default=None, help="OpenRosa server password.")
+    parser.add_argument("-t", "--token", default=None, help="KoboToolbox KPI token; skips username+password login.")
     
     # Optional
     parser.add_argument("-o", "--output-dir", default="./submissions", help="Parent directory under which to save each submission.")
@@ -224,8 +226,8 @@ if __name__ == "__main__":
     session.auth = HTTPBasicAuth(args.username, args.password)
     
     if args.kpi:
-        token = authenticate_kpi(session, args.server.rstrip('/'))
-        print(token)
+        token = args.token or authenticate_kpi(session, args.server.rstrip('/'))
+        #print(token)
         session.headers.update({"Authorization": f"Token {token}"})
         session.auth = None
 
