@@ -5,6 +5,8 @@ odk_decrypyt_all.py -s https://kobotoolbox.org -u username -p password -f formid
 
 Usage (KPI):
 odk_decrypyt_all.py -s https://kobotoolbox.org -u username -p password -f formid -k path/to/PrivateKey.pem --kpi
+or
+odk_decrypyt_all.py -s https://kobotoolbox.org -t a1b2c3d4e5f6g7h8i9 -f formid -k path/to/PrivateKey.pem --kpi
 """
 
 import argparse
