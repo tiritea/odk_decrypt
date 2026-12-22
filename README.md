@@ -326,11 +326,11 @@ tree ./submissions
     └── submission.xml.enc
 ```
 
-## Addendum-2: Decrypt all form submissions (KoboToolbox KPI)
-The `odk_decrypt_all.py` script can now also use the regular KPI v2 API endpoints - instead of briefcase API - to get the list of submissions and fetch each submission's mediaFiles. To enable this add the `--kpi` command-line parameter:
+## Addendum #2: Decrypt all form submissions (KoboToolbox KPI)
+The `odk_decrypt_all.py` script can now also utilize the regular KoboToolbox KPI v2 API endpoints (ie instead of the legacy briefcase API) to get the list of submissions and to fetch each submission's mediaFiles. To switch to KPI add the `--kpi` command-line parameter:
 
 ```bash
 ./odk_decrypyt_all.py --kpi -s 'https://kc.kobotoolbox.org' -u myusername -p mypassword -f aBpTbgLJmJrShXUYiDjZkv -k ../Example/MyPrivateKey.pem
 ```
 
-Otherwise the external behavior of the script is identical. KPI also enforces page size limits, so you can set this up to the maximum with `--num-entries 1000` (default 100)
+Otherwise the external behavior of the script is identical. Note, KPI also enforces [page size limits](https://community.kobotoolbox.org/t/important-changes-to-api-v2-assets-uid-asset-data-result-limits/74610), so you can set this up to the maximum with `--num-entries 1000` (default is 100)
