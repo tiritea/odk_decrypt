@@ -333,4 +333,10 @@ The `odk_decrypt_all.py` script can now also utilize the regular KoboToolbox KPI
 ./odk_decrypyt_all.py --kpi -s 'https://kc.kobotoolbox.org' -u myusername -p mypassword -f aBpTbgLJmJrShXUYiDjZkv -k ../Example/MyPrivateKey.pem
 ```
 
-Otherwise the external behavior of the script is identical. Note, KPI also enforces [page size limits](https://community.kobotoolbox.org/t/important-changes-to-api-v2-assets-uid-asset-data-result-limits/74610), so you can set this up to the maximum with `--num-entries 1000` (default is 100)
+If you provide your KoboToolbox `username` and `password` the script will use them to authenticate to the Kobo server to obtain your actual [KPI API key](https://support.kobotoolbox.org/api.html#retrieving-your-api-key). Or you can provide this key directly using the `-t` / `--token` command-line parameter which skips login:
+
+```bash
+./odk_decrypyt_all.py -s https://kobotoolbox.org -t a1b2c3d4e5f6g7h8i9 -f formid -k path/to/PrivateKey.pem --kpi
+```
+
+Otherwise the external behavior of the script is identical to briefcase. Note, KPI also enforces [page size limits](https://community.kobotoolbox.org/t/important-changes-to-api-v2-assets-uid-asset-data-result-limits/74610), so you can set this up to the maximum with `--num-entries 1000` (default is 100)
