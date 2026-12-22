@@ -3,7 +3,7 @@ This project provides the basic python tools for decrypting [ODK encrypted forms
 
 Historically, the [ODK Briefcase](https://github.com/getodk/briefcase) java app had to be used to decrypt these submissions [unless you are using [ODK Central project-managed encryption](https://docs.getodk.org/central-encryption/#central-encryption-modes)], but `briefcase` has been sunset for some time and is not longer maintained. The `odk_decrypt` python tool lets you decrypt a submission's primary XML data file and any associated submission attachments, after having downloaded the encrypted submission manifest and all the media files listed therein. Decryption occurs entirely locally, so *un*encrypted data is never transmitted over a network. Obviously, you must possess the original **private key** that was used to encrypt the submissions in the first place, as specified in the original XLSForm **settings** sheet's **public_key** field.
 
-`odk_decrypt` has also been successfully tested decrypting encrypted submission files pulled directly off a physical device running the KoboCollect or ODK Collect app ([via adb](https://docs.getodk.org/collect-adb/#downloading-forms-to-your-computer)). So in that sense it can be used to recover *encrypted* submissions off devices, in a pinch.
+`odk_decrypt` has also been successfully tested to decrypt encrypted submission files pulled directly off a physical device running the KoboCollect or ODK Collect app ([via adb](https://docs.getodk.org/collect-adb/#downloading-forms-to-your-computer)). So in that sense it can be used to recover *encrypted* submissions off devices, in a pinch.
 
 ### Prerequisites
 - Python 3.12+
